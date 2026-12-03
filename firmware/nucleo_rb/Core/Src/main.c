@@ -51,6 +51,9 @@ UART_HandleTypeDef huart2;
 /* USER CODE BEGIN PV */
 volatile uint16_t adc_buf[ADC_BUF_LEN];   // DMA가 ADC 값을 채우는 배열
 volatile uint8_t  adc_ready = 0;          // 배열이 다 차면 1
+uint8_t  hold_mode = 0;   // 0 = AUTO(입력 따라감), 1 = HOLD(듀티 고정)
+uint16_t adc_avg   = 0;   // ADC 10샘플 평균
+uint32_t duty_ccr  = 0;   // 현재 PWM CCR 값
 
 /* USER CODE END PV */
 
@@ -83,7 +86,9 @@ int main(void)
 {
 
   /* USER CODE BEGIN 1 */
-
+  uint32_t t_uart   = 0;   // 마지막 UART 출력 시각
+  uint32_t t_btn    = 0;   // 마지막 버튼 처리 시각
+  uint8_t  btn_prev = 1;   // 이전 버튼 상태 (풀업이라 평소 1)
   /* USER CODE END 1 */
 
   /* MCU Configuration--------------------------------------------------------*/
@@ -126,8 +131,40 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
-    printf("adc=%u\r\n", adc_buf[0]);
-    HAL_Delay(500);
+       /* 1) ADC 10샘플 평균 -> PWM 듀티 */
+    if (adc_ready)
+    {
+      adc_ready = 0;
+      uint32_t sum = 0;
+      for (int i = 0; i < ADC_BUF_LEN; i++) sum += adc_buf[i];
+      adc_avg = sum / ADC_BUF_LEN;
+
+      if (hold_mode == 0)
+      {
+        duty_ccr = (uint32_t)adc_avg * (htim1.Init.Period + 1) / 4096;
+        __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_1, duty_ccr);
+      }
+    }
+
+    /* 2) 버튼(PB1) 누르면 AUTO <-> HOLD 전환 */
+    uint8_t btn_now = HAL_GPIO_ReadPin(BTN_GPIO_Port, BTN_Pin);
+    if (btn_prev == 1 && btn_now == 0 && (HAL_GetTick() - t_btn) > 50)
+    {
+      hold_mode ^= 1;
+      t_btn = HAL_GetTick();
+    }
+    btn_prev = btn_now;
+
+    /* 3) 200 ms마다 UART 상태 출력 */
+    if (HAL_GetTick() - t_uart >= 200)
+    {
+      t_uart = HAL_GetTick();
+      uint32_t mv     = (uint32_t)adc_avg * 3300 / 4095;
+      uint32_t duty10 = duty_ccr * 1000 / (htim1.Init.Period + 1);   // 0.1% 단위
+      printf("ADC=%4u  V=%4lu mV  DUTY=%3lu.%lu%%  MODE=%s\r\n",
+             adc_avg, mv, duty10 / 10, duty10 % 10,
+             hold_mode ? "HOLD" : "AUTO");
+    } 
   }
   /* USER CODE END 3 */
 }
