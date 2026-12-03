@@ -110,6 +110,8 @@ int main(void)
   /* USER CODE BEGIN 2 */
   setvbuf(stdout, NULL, _IONBF, 0);
   printf("\r\n[BOOT] STM32F103RB ADC-PWM-UART\r\n");
+    __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_1, 1800);   // 테스트용 듀티 50%
+  HAL_TIM_PWM_Start(&htim1, TIM_CHANNEL_1);             // TIM1 CH1(PA8) PWM 시작
   /* USER CODE END 2 */
 
   /* Infinite loop */
