@@ -1,0 +1,19 @@
+# 빌드 산출물
+build/
+Debug/
+Release/
+*.o
+*.d
+*.su
+*.map
+*.list
+
+# Proteus 임시 파일
+*.pdsbak
+*.workspace
+Backup Of *
+proteus/**/Project Backups/
+
+# 기타
+.vscode/settings.json
+*.log
