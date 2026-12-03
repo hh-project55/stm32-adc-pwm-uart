@@ -111,7 +111,8 @@ int main(void)
   setvbuf(stdout, NULL, _IONBF, 0);
   printf("\r\n[BOOT] STM32F103RB ADC-PWM-UART\r\n");
     __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_1, 1800);   // 테스트용 듀티 50%
-  HAL_TIM_PWM_Start(&htim1, TIM_CHANNEL_1);             // TIM1 CH1(PA8) PWM 시작
+  HAL_TIM_PWM_Start(&htim1, TIM_CHANNEL_1);
+    HAL_TIM_Base_Start_IT(&htim3);   // TIM3 1kHz 시작 (ADC 트리거 + 인터럽트)             // TIM1 CH1(PA8) PWM 시작
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -119,7 +120,7 @@ int main(void)
   while (1)
   {
     /* USER CODE END WHILE */
-    
+
     /* USER CODE BEGIN 3 */
     printf("tick=%lu\r\n", (unsigned long)HAL_GetTick());
     HAL_Delay(500);
@@ -410,6 +411,9 @@ static void MX_GPIO_Init(void)
   /*Configure GPIO pin Output Level */
   HAL_GPIO_WritePin(LD2_GPIO_Port, LD2_Pin, GPIO_PIN_RESET);
 
+  /*Configure GPIO pin Output Level */
+  HAL_GPIO_WritePin(SAMPLE_TGL_GPIO_Port, SAMPLE_TGL_Pin, GPIO_PIN_RESET);
+
   /*Configure GPIO pin : B1_Pin */
   GPIO_InitStruct.Pin = B1_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_IT_FALLING;
@@ -423,6 +427,19 @@ static void MX_GPIO_Init(void)
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
   HAL_GPIO_Init(LD2_GPIO_Port, &GPIO_InitStruct);
 
+  /*Configure GPIO pin : SAMPLE_TGL_Pin */
+  GPIO_InitStruct.Pin = SAMPLE_TGL_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+  HAL_GPIO_Init(SAMPLE_TGL_GPIO_Port, &GPIO_InitStruct);
+
+  /*Configure GPIO pin : BTN_Pin */
+  GPIO_InitStruct.Pin = BTN_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
+  GPIO_InitStruct.Pull = GPIO_PULLUP;
+  HAL_GPIO_Init(BTN_GPIO_Port, &GPIO_InitStruct);
+
   /* EXTI interrupt init*/
   HAL_NVIC_SetPriority(EXTI15_10_IRQn, 0, 0);
   HAL_NVIC_EnableIRQ(EXTI15_10_IRQn);
@@ -433,6 +450,13 @@ static void MX_GPIO_Init(void)
 }
 
 /* USER CODE BEGIN 4 */
+void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
+{
+  if (htim->Instance == TIM3)
+  {
+    HAL_GPIO_TogglePin(SAMPLE_TGL_GPIO_Port, SAMPLE_TGL_Pin);   // 샘플링 시점 표시
+  }
+}
 
 /* USER CODE END 4 */
 
