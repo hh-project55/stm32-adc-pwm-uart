@@ -31,7 +31,7 @@
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
-
+#define ADC_BUF_LEN  10
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
@@ -49,6 +49,8 @@ TIM_HandleTypeDef htim3;
 UART_HandleTypeDef huart2;
 
 /* USER CODE BEGIN PV */
+volatile uint16_t adc_buf[ADC_BUF_LEN];   // DMA가 ADC 값을 채우는 배열
+volatile uint8_t  adc_ready = 0;          // 배열이 다 차면 1
 
 /* USER CODE END PV */
 
@@ -112,6 +114,8 @@ int main(void)
   printf("\r\n[BOOT] STM32F103RB ADC-PWM-UART\r\n");
     __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_1, 1800);   // 테스트용 듀티 50%
   HAL_TIM_PWM_Start(&htim1, TIM_CHANNEL_1);
+    HAL_ADCEx_Calibration_Start(&hadc1);                           // ADC 보정
+  HAL_ADC_Start_DMA(&hadc1, (uint32_t *)adc_buf, ADC_BUF_LEN);    // DMA 수집 시작
     HAL_TIM_Base_Start_IT(&htim3);   // TIM3 1kHz 시작 (ADC 트리거 + 인터럽트)             // TIM1 CH1(PA8) PWM 시작
   /* USER CODE END 2 */
 
@@ -122,7 +126,7 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
-    printf("tick=%lu\r\n", (unsigned long)HAL_GetTick());
+    printf("adc=%u\r\n", adc_buf[0]);
     HAL_Delay(500);
   }
   /* USER CODE END 3 */
@@ -455,6 +459,13 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
   if (htim->Instance == TIM3)
   {
     HAL_GPIO_TogglePin(SAMPLE_TGL_GPIO_Port, SAMPLE_TGL_Pin);   // 샘플링 시점 표시
+  }
+}
+void HAL_ADC_ConvCpltCallback(ADC_HandleTypeDef *hadc)
+{
+  if (hadc->Instance == ADC1)
+  {
+    adc_ready = 1;   // 10개 수집 완료 (10 ms마다)
   }
 }
 
