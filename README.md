@@ -45,8 +45,8 @@ flowchart LR
 
 ## 3. 시연 동영상
 
-- YouTube: (업로드 후 링크 추가)
-- 공개 방식: (전체 공개 / 비공개 + 공유 중 선택)
+- YouTube: https://youtu.be/70dCTglym7U
+- 공개 방식: 전체 공개
 
 ## 4. 계산 요약
 
